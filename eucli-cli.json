@@ -1,0 +1,22 @@
+{
+  "id": "eucli-cli-server-base",
+  "name": "eucli-cli-server-base",
+  "description": "Dual-binary persistent daemon server + thin CLI reference template in pure stdlib Go (eucli-serviced + eucli-service)",
+  "versionSource": "version.json",
+  "package": {
+    "windowsExecutable": "eucli-service.exe",
+    "linuxExecutable": "eucli-service",
+    "include": [
+      "README.md",
+      "CHANGELOG.md",
+      "docs/README.md",
+      "docs/overview.md",
+      "docs/usage.md",
+      "docs/template-guide.md",
+      "docs/development.md"
+    ]
+  },
+  "verify": {
+    "versionArgs": ["--version"]
+  }
+}

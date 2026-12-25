@@ -1,0 +1,32 @@
+# 通用系统与编辑器临时产物
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# 通用日志、本地覆盖与私密凭据
+*.log
+*.local
+.env
+.env.*
+!.env.example
+
+# 通用临时运行与构建目录
+.tmp/
+tmp/
+dist/
+build/
+coverage/
+
+# --- 以下由应用形态模板按需追加语言/构建忽略项 ---
+*.exe
+*.out
+*.test
+eucli-service-data/
+eucli-serviced-data/

@@ -1,0 +1,152 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '仅构建与离线校验预演（不上传 Release、不写远端索引）'
+        type: boolean
+        required: false
+        default: true
+      force:
+        description: '覆写同版本 Release 资产与索引快照'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build-cli:
+    name: Build Thin CLI (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-x86_64
+            os: windows-latest
+            goos: windows
+            goarch: amd64
+            bin_name: eucli-service.exe
+          - platform: linux-x86_64
+            os: ubuntu-latest
+            goos: linux
+            goarch: amd64
+            bin_name: eucli-service
+          - platform: linux-aarch64
+            os: ubuntu-24.04-arm
+            goos: linux
+            goarch: arm64
+            bin_name: eucli-service
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Check formatting & tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "Unformatted Go files:"
+            echo "$unformatted"
+            exit 1
+          fi
+          go vet ./...
+          go test -count=1 ./...
+
+      - name: Build deterministic thin CLI binary (${{ matrix.platform }})
+        shell: bash
+        env:
+          CGO_ENABLED: '0'
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist/cli
+          go build -trimpath -buildvcs=false -ldflags="-s -w -buildid=" -o "dist/cli/${{ matrix.bin_name }}" ./cmd/eucli-service
+          "dist/cli/${{ matrix.bin_name }}" --version
+
+      - name: Upload thin CLI artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: cli-${{ matrix.platform }}
+          path: dist/cli/${{ matrix.bin_name }}
+          if-no-files-found: error
+          retention-days: 1
+
+  build-server:
+    name: Build Daemon Server (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-x86_64
+            os: windows-latest
+            goos: windows
+            goarch: amd64
+            bin_name: eucli-serviced.exe
+          - platform: linux-x86_64
+            os: ubuntu-latest
+            goos: linux
+            goarch: amd64
+            bin_name: eucli-serviced
+          - platform: linux-aarch64
+            os: ubuntu-24.04-arm
+            goos: linux
+            goarch: arm64
+            bin_name: eucli-serviced
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Build deterministic daemon binary (${{ matrix.platform }})
+        shell: bash
+        env:
+          CGO_ENABLED: '0'
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist/server
+          go build -trimpath -buildvcs=false -ldflags="-s -w -buildid=" -o "dist/server/${{ matrix.bin_name }}" ./cmd/eucli-serviced
+          "dist/server/${{ matrix.bin_name }}" --version
+
+      - name: Upload server artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: server-${{ matrix.platform }}
+          path: dist/server/${{ matrix.bin_name }}
+          if-no-files-found: error
+          retention-days: 1
+
+  release-cli:
+    name: Package, Verify & Publish Thin CLI
+    needs: [build-cli, build-server]
+    permissions:
+      contents: write
+    uses: eucli-projects/eucli-cli-release-workflows/.github/workflows/release-cli.yml@main
+    with:
+      dry_run: ${{ inputs.dry_run }}
+      force: ${{ inputs.force }}
+    secrets:
+      INDEX_REPO_TOKEN: ${{ secrets.INDEX_REPO_TOKEN }}

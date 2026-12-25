@@ -1,0 +1,18 @@
+title = "eucli-cli-server-base secret scan baseline"
+
+# 必须继承 gitleaks 官方默认高置信度规则集
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Exclude generated build outputs, portable runtime data dirs, and dependency caches; never allowlist test directories."
+paths = [
+  '''(?:^|[\\/])\.tmp[\\/]''',
+  '''(?:^|[\\/])dist[\\/]''',
+  '''(?:^|[\\/])eucli-service-data[\\/]''',
+  '''(?:^|[\\/])eucli-serviced-data[\\/]''',
+  '''(?:^|[\\/])node_modules[\\/]''',
+  '''(?:^|[\\/])target[\\/]''',
+  '''(?:^|[\\/])vendor[\\/]''',
+  '''(?:^|[\\/])\.venv[\\/]''',
+]
