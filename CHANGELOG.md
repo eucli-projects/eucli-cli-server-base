@@ -2,6 +2,11 @@
 
 本仓库遵循三段式语义化版本规范（`MAJOR.MINOR.PATCH`），每次发版同步打对应 `vX.Y.Z` Git 标签并在本文件记录面向下游的变更摘要。
 
+## [0.4.0] - 2026-12-26
+
+- 对齐上游 `eucli-test-base@0.7.0` 与 `eucli-cli-base@0.4.0`：升级 `common/toolutil/placeholder.go`（新增占位编号 `Checklist` 与 `BaselineNoticeSpec` / `PrintBaselineNotice` 通用基线模板提示原语），同步引入跨清单版本一致性与单一事实源通用基线验证原子 `verify-ssot`（注册为 `atom-verify-ssot` 并接入 `verify-static`，自动校验 `eucli-templates.json` 与 `version.json` 一致性）。
+- 为 `verify-build-cache` 与 `verify-path-centralization` 两颗占位补充 3 项结构化核查清单，继续按需裁剪纯 UI 占位 `verify-visual-tokens`；同步更新根 `README.md`、`.dev-tools/README.md` 与 `.dev-tools/common/README.md` 一跳索引。
+
 ## [0.3.0] - 2026-12-26
 
 - 对齐上游 `eucli-test-base@0.6.0` 与 `eucli-cli-base@0.3.0`：同步引入可运行去硬编码占位入口 `verify-path-centralization`（路径与文件名函数化归口，注册为 `atom-verify-path-centralization` 并接入 `verify-placeholders`），同步补齐根 `README.md` 与 `.dev-tools/README.md` 一跳索引；本仓为无界面 CLI + 服务端模板，按需裁剪上游 `verify-visual-tokens` 占位。
