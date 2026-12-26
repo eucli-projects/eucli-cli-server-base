@@ -27,18 +27,30 @@ var (
 	abortSignalTimeoutLitRe = regexp.MustCompile(`\bAbortSignal\s*\.\s*timeout\s*\(\s*([0-9][0-9_]*(?:\s*[*+\-/]\s*[0-9][0-9_]*)*)\s*\)`)
 )
 
-// checkAntiPatterns enforces static anti-pattern rules (currently AP-01:
-// hardcoded one-size-fits-all timeout literals in Go & TypeScript/JS wrappers).
-func checkAntiPatterns(absRoot string) []toolutil.Finding {
+func isTimeoutBaselineSkipDir(name string) bool {
+	if toolutil.IsIgnoredWalkDir(name) {
+		return true
+	}
+	switch name {
+	case "testdata", "__tests__", "build", "out", "coverage":
+		return true
+	default:
+		return false
+	}
+}
+
+// auditRepoTimeoutBaseline scans all non-test Go and JS/TS source files repo-wide
+// for hardcoded one-size-fits-all timeout literals (AP-01), regardless of root tsconfig.json.
+func auditRepoTimeoutBaseline(absRoot string) (ScanStats, []toolutil.Finding) {
+	var stats ScanStats
 	var findings []toolutil.Finding
-	checkTS := pathFileExists(filepath.Join(absRoot, "tsconfig.json"))
 
 	_ = filepath.WalkDir(absRoot, func(p string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}
 		if d.IsDir() {
-			if p != absRoot && (isIgnoredWalkDir(d.Name()) || d.Name() == "testdata" || d.Name() == "__tests__") {
+			if p != absRoot && isTimeoutBaselineSkipDir(d.Name()) {
 				return filepath.SkipDir
 			}
 			return nil
@@ -51,32 +63,38 @@ func checkAntiPatterns(absRoot string) []toolutil.Finding {
 		name := d.Name()
 
 		if strings.HasSuffix(name, ".go") && !strings.HasSuffix(name, "_test.go") {
-			findings = append(findings, inspectGoAntiPatterns(p, relSlash)...)
+			stats.GoFiles++
+			findings = append(findings, inspectGoTimeoutAntiPatterns(p, relSlash)...)
 			return nil
 		}
-		if checkTS && isNonTestJSTSFile(name) {
-			findings = append(findings, inspectTSAntiPatterns(p, relSlash)...)
+		if isNonTestJSTSFile(name) {
+			stats.JSTSFiles++
+			findings = append(findings, inspectJSTSTimeoutAntiPatterns(p, relSlash)...)
 		}
 		return nil
 	})
-	return findings
+	toolutil.SortFindings(findings)
+	return stats, findings
 }
 
 func isNonTestJSTSFile(name string) bool {
 	lower := strings.ToLower(name)
-	if !isJSTSExt(filepath.Ext(lower)) {
+	if strings.HasSuffix(lower, ".min.js") {
+		return false
+	}
+	if !toolutil.IsJSTSExt(filepath.Ext(lower)) {
 		return false
 	}
 	return !strings.Contains(lower, ".test.") && !strings.Contains(lower, ".spec.")
 }
 
-func inspectGoAntiPatterns(absPath, relSlash string) []toolutil.Finding {
+func inspectGoTimeoutAntiPatterns(absPath, relSlash string) []toolutil.Finding {
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, absPath, nil, 0)
 	if err != nil {
 		return nil
 	}
-	aliasToImport := buildImportAliasMap(file)
+	aliasToImport := toolutil.BuildGoImportAliasMap(file)
 	var findings []toolutil.Finding
 
 	ast.Inspect(file, func(n ast.Node) bool {
@@ -245,7 +263,7 @@ func parseNumberLit(lit *ast.BasicLit) (float64, bool) {
 	return 0, false
 }
 
-func inspectTSAntiPatterns(absPath, relSlash string) []toolutil.Finding {
+func inspectJSTSTimeoutAntiPatterns(absPath, relSlash string) []toolutil.Finding {
 	raw, err := os.ReadFile(absPath)
 	if err != nil {
 		return nil
@@ -307,10 +325,10 @@ func scanJSSegment(b []byte, start int, stopOnCloseBrace bool) int {
 
 func handleJSSlash(b []byte, pos int) int {
 	if pos+1 < len(b) && b[pos+1] == '/' {
-		return blankUntilNewline(b, pos)
+		return toolutil.BlankUntilNewline(b, pos)
 	}
 	if pos+1 < len(b) && b[pos+1] == '*' {
-		return blankJSBlockComment(b, pos)
+		return toolutil.BlankJSBlockComment(b, pos)
 	}
 	if canStartJSRegex(b, pos) {
 		return blankJSRegexLiteral(b, pos)

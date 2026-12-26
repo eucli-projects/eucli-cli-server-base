@@ -2,6 +2,11 @@
 
 本仓库遵循三段式语义化版本规范（`MAJOR.MINOR.PATCH`），每次发版同步打对应 `vX.Y.Z` Git 标签并在本文件记录面向下游的变更摘要。
 
+## [0.5.0] - 2026-12-26
+
+- 对齐上游 `eucli-test-base@0.8.0` 与 `eucli-cli-base@0.5.0`：将原先内嵌在 `verify-test-system` 中的技术栈有界静态检查拆离为两颗平级「通用基线 + 高信息量模板提示」原子——`verify-lint-baseline`（`atom-verify-lint-baseline`，递归扫描全仓 Rust/TS/Python 严格 Lint 基线）与 `verify-timeout-baseline`（`atom-verify-timeout-baseline`，无 `tsconfig.json` 前置地全仓扫描非测试 Go 与 JS/TS 一刀切硬编码超时字面量），统一接入 `verify-static`。
+- 同步 `common/toolutil` 跨原子共享源码扫描与路径解析原语，`verify-test-system` 回归纯技术栈无关元自检；同步更新根 `README.md`、`.dev-tools/README.md` 与 `.dev-tools/common/README.md` 一跳索引。
+
 ## [0.4.0] - 2026-12-26
 
 - 对齐上游 `eucli-test-base@0.7.0` 与 `eucli-cli-base@0.4.0`：升级 `common/toolutil/placeholder.go`（新增占位编号 `Checklist` 与 `BaselineNoticeSpec` / `PrintBaselineNotice` 通用基线模板提示原语），同步引入跨清单版本一致性与单一事实源通用基线验证原子 `verify-ssot`（注册为 `atom-verify-ssot` 并接入 `verify-static`，自动校验 `eucli-templates.json` 与 `version.json` 一致性）。

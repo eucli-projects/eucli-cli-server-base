@@ -65,7 +65,7 @@ func discoverTopLevelZoneSiblings(absRoot string) map[string]map[string]bool {
 		}
 		subs := make(map[string]bool)
 		for _, e := range entries {
-			if e.IsDir() && !isIgnoredWalkDir(e.Name()) {
+			if e.IsDir() && !toolutil.IsIgnoredWalkDir(e.Name()) {
 				subs[e.Name()] = true
 			}
 		}
@@ -163,7 +163,7 @@ func checkTopLevelScriptSiblingImports(absRoot string, zoneSiblings map[string]m
 				return walkErr
 			}
 			if d.IsDir() {
-				if p != zoneDir && isIgnoredWalkDir(d.Name()) {
+				if p != zoneDir && toolutil.IsIgnoredWalkDir(d.Name()) {
 					return filepath.SkipDir
 				}
 				return nil
@@ -179,7 +179,7 @@ func checkTopLevelScriptSiblingImports(absRoot string, zoneSiblings map[string]m
 			}
 			ext := strings.ToLower(filepath.Ext(d.Name()))
 			switch {
-			case isJSTSExt(ext):
+			case toolutil.IsJSTSExt(ext):
 				findings = append(findings, inspectJSTSSiblingImports(p, relSlash, srcZone, srcSib, zoneSiblings)...)
 			case ext == ".py":
 				findings = append(findings, inspectPythonSiblingImports(p, relSlash, srcZone, srcSib, zoneSiblings)...)
@@ -190,21 +190,12 @@ func checkTopLevelScriptSiblingImports(absRoot string, zoneSiblings map[string]m
 	return findings
 }
 
-func isJSTSExt(ext string) bool {
-	switch ext {
-	case ".js", ".mjs", ".cjs", ".jsx", ".ts", ".mts", ".cts", ".tsx":
-		return true
-	default:
-		return false
-	}
-}
-
 func inspectJSTSSiblingImports(absPath, relSlash, srcZone, srcSib string, zoneSiblings map[string]map[string]bool) []toolutil.Finding {
 	raw, err := os.ReadFile(absPath)
 	if err != nil {
 		return nil
 	}
-	clean := stripJSCommentsPreserveNewlines(string(raw))
+	clean := toolutil.StripJSCommentsPreserveNewlines(string(raw))
 	dir := path.Dir(relSlash)
 	seen := make(map[string]bool)
 	var findings []toolutil.Finding
@@ -376,11 +367,11 @@ func stripPythonCommentsAndDocstrings(src string) string {
 			continue
 		}
 		if ch == '"' || ch == '\'' {
-			i = advancePastQuoted(b, i, ch, true)
+			i = toolutil.AdvancePastQuoted(b, i, ch, true)
 			continue
 		}
 		if ch == '#' {
-			i = blankUntilNewline(b, i)
+			i = toolutil.BlankUntilNewline(b, i)
 		}
 	}
 	return string(b)

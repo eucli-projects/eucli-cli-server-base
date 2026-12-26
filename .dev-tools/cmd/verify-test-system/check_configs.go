@@ -45,7 +45,7 @@ func checkGolangciConfigs(absRoot string) []toolutil.Finding {
 			return walkErr
 		}
 		if d.IsDir() {
-			if p != absRoot && isIgnoredWalkDir(d.Name()) {
+			if p != absRoot && toolutil.IsIgnoredWalkDir(d.Name()) {
 				return filepath.SkipDir
 			}
 			return nil
@@ -57,7 +57,7 @@ func checkGolangciConfigs(absRoot string) []toolutil.Finding {
 		cfgFile := filepath.Join(modDir, ".golangci.yml")
 		relCfg, _ := filepath.Rel(absRoot, cfgFile)
 		relCfg = filepath.ToSlash(relCfg)
-		if !pathFileExists(cfgFile) {
+		if !toolutil.PathFileExists(cfgFile) {
 			findings = append(findings, toolutil.Finding{
 				RuleID:  "LINT-02",
 				File:    relCfg,
@@ -128,7 +128,7 @@ func validateGolangciContent(relCfg, text string, isDevToolsCfg bool, devMod str
 
 func hasActiveYAMLKeyValue(text, key, wantVal string) bool {
 	for _, line := range strings.Split(text, "\n") {
-		clean := stripYAMLComment(line)
+		clean := toolutil.StripYAMLComment(line)
 		k, v, ok := strings.Cut(clean, ":")
 		if !ok || strings.TrimSpace(k) != key {
 			continue
@@ -144,7 +144,7 @@ func hasForbidigoSleepWithMsg(text string) bool {
 	hasSleepPattern := false
 	hasNonEmptyMsg := false
 	for _, line := range strings.Split(text, "\n") {
-		clean := stripYAMLComment(line)
+		clean := toolutil.StripYAMLComment(line)
 		if clean == "" {
 			continue
 		}
@@ -163,7 +163,7 @@ func hasDepguardWithDesc(text string, isDevToolsCfg bool, devMod string) bool {
 	hasNonEmptyDesc := false
 	hasMatchingMod := !isDevToolsCfg || devMod == ""
 	for _, line := range strings.Split(text, "\n") {
-		clean := stripYAMLComment(line)
+		clean := toolutil.StripYAMLComment(line)
 		if clean == "" {
 			continue
 		}
@@ -190,7 +190,7 @@ func parseEnabledLinters(text string) map[string]bool {
 	inEnable := false
 	enableIndent := -1
 	for _, line := range strings.Split(text, "\n") {
-		clean := stripYAMLComment(line)
+		clean := toolutil.StripYAMLComment(line)
 		if clean == "" {
 			continue
 		}
@@ -267,7 +267,7 @@ func (p *exclusionParser) flush() {
 }
 
 func (p *exclusionParser) feed(line string, lineNo int) {
-	clean := stripYAMLComment(line)
+	clean := toolutil.StripYAMLComment(line)
 	if clean == "" {
 		return
 	}
@@ -348,28 +348,6 @@ func parseExclusionBlocks(text string) []exclusionRuleBlock {
 	return p.blocks
 }
 
-func stripYAMLComment(line string) string {
-	inSingle := false
-	inDouble := false
-	for i := 0; i < len(line); i++ {
-		switch line[i] {
-		case '\'':
-			if !inDouble {
-				inSingle = !inSingle
-			}
-		case '"':
-			if !inSingle {
-				inDouble = !inDouble
-			}
-		case '#':
-			if !inSingle && !inDouble {
-				return strings.TrimSpace(line[:i])
-			}
-		}
-	}
-	return strings.TrimSpace(line)
-}
-
 func unquoteYAML(s string) string {
 	t := strings.TrimSpace(s)
 	t = strings.Trim(t, `"'`)
@@ -435,7 +413,7 @@ func checkGitleaksConfig(absRoot string) []toolutil.Finding {
 		}
 		prevComment = false
 		if section == "[extend]" {
-			k, v, ok := strings.Cut(stripYAMLComment(trimmed), "=")
+			k, v, ok := strings.Cut(toolutil.StripYAMLComment(trimmed), "=")
 			if ok && strings.TrimSpace(k) == "useDefault" && strings.TrimSpace(v) == "true" {
 				hasUseDefault = true
 			}
@@ -541,7 +519,7 @@ func checkGitattributes(absRoot string) []toolutil.Finding {
 		if !d.IsDir() || p == absRoot {
 			return nil
 		}
-		if isIgnoredWalkDir(d.Name()) {
+		if toolutil.IsIgnoredWalkDir(d.Name()) {
 			return filepath.SkipDir
 		}
 		if hasChecksumManifest(p) {

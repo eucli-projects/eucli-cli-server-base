@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"sort"
 
 	"eucli-cli-server-base-devtools/common/toolutil"
 )
@@ -40,15 +39,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 
 	findings := auditRepo(absRoot)
-	sort.Slice(findings, func(i, j int) bool {
-		if findings[i].RuleID != findings[j].RuleID {
-			return findings[i].RuleID < findings[j].RuleID
-		}
-		if findings[i].File != findings[j].File {
-			return findings[i].File < findings[j].File
-		}
-		return findings[i].Line < findings[j].Line
-	})
+	toolutil.SortFindings(findings)
 
 	if *asJSON {
 		enc := json.NewEncoder(stdout)
@@ -76,10 +67,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 func auditRepo(absRoot string) []toolutil.Finding {
 	var all []toolutil.Finding
 	all = append(all, checkASTAndIsolation(absRoot)...)
-	all = append(all, checkAntiPatterns(absRoot)...)
 	all = append(all, checkFileSizeLimits(absRoot)...)
 	all = append(all, checkConfigsAndCI(absRoot)...)
-	all = append(all, checkMultiStackLintConfigs(absRoot)...)
 	all = append(all, checkTemplateManifest(absRoot)...)
 	all = append(all, checkAtomsAndNegativeProofs(absRoot)...)
 	all = append(all, checkDocsAndHygiene(absRoot)...)

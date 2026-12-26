@@ -18,18 +18,7 @@ import (
 var (
 	nolintDirectiveRe = regexp.MustCompile(`^//\s*nolint(?::([a-zA-Z0-9_, -]+))?(.*)$`)
 	bannedSuppressSet = map[string]bool{"depguard": true, "bodyclose": true}
-	ignoredWalkDirs   = map[string]bool{
-		".git": true, "node_modules": true, "dist": true, "dist-app": true,
-		"dist-ssr": true, "target": true, "vendor": true, ".tmp": true,
-		".cache": true, ".venv": true, ".pnpm": true, ".vite": true,
-		".vite-temp": true, ".vitest-cache": true, ".dart_tool": true,
-		".worktrees": true, "management": true,
-	}
 )
-
-func isIgnoredWalkDir(name string) bool {
-	return ignoredWalkDirs[name]
-}
 
 func checkASTAndIsolation(absRoot string) []toolutil.Finding {
 	var findings []toolutil.Finding
@@ -45,7 +34,7 @@ func checkASTAndIsolation(absRoot string) []toolutil.Finding {
 			return walkErr
 		}
 		if d.IsDir() {
-			if path != absRoot && isIgnoredWalkDir(d.Name()) {
+			if path != absRoot && toolutil.IsIgnoredWalkDir(d.Name()) {
 				return filepath.SkipDir
 			}
 			return nil
@@ -72,7 +61,7 @@ func discoverHostGoModules(absRoot string) []goModuleInfo {
 			return walkErr
 		}
 		if d.IsDir() {
-			if p != absRoot && (isIgnoredWalkDir(d.Name()) || d.Name() == ".dev-tools") {
+			if p != absRoot && (toolutil.IsIgnoredWalkDir(d.Name()) || d.Name() == ".dev-tools") {
 				return filepath.SkipDir
 			}
 			return nil
@@ -137,7 +126,7 @@ func hasStandaloneEntrypoint(dir string) bool {
 		return true
 	}
 	for _, scriptEntry := range []string{"run.mjs", "index.mjs", "main.py"} {
-		if pathFileExists(filepath.Join(dir, scriptEntry)) {
+		if toolutil.PathFileExists(filepath.Join(dir, scriptEntry)) {
 			return true
 		}
 	}
@@ -292,7 +281,7 @@ func inspectCalls(fset *token.FileSet, file *ast.File, relSlash string, inDevToo
 	var findings []toolutil.Finding
 	inTestDataGen := strings.Contains(relSlash, "/testdatagen/") || strings.Contains(relSlash, "/eucli-testdata/")
 	inTestSystem := strings.Contains(relSlash, "/verify-test-system/")
-	aliasToImport := buildImportAliasMap(file)
+	aliasToImport := toolutil.BuildGoImportAliasMap(file)
 
 	ast.Inspect(file, func(n ast.Node) bool {
 		call, ok := n.(*ast.CallExpr)
@@ -343,26 +332,6 @@ func inspectCalls(fset *token.FileSet, file *ast.File, relSlash string, inDevToo
 		return true
 	})
 	return findings
-}
-
-func buildImportAliasMap(file *ast.File) map[string]string {
-	m := make(map[string]string, len(file.Imports))
-	for _, imp := range file.Imports {
-		pathStr, err := strconv.Unquote(imp.Path.Value)
-		if err != nil {
-			continue
-		}
-		alias := filepath.Base(pathStr)
-		if strings.HasPrefix(alias, "v") && len(alias) >= 2 && alias[1] >= '0' && alias[1] <= '9' {
-			// e.g. math/rand/v2 -> default identifier is "rand"
-			alias = filepath.Base(filepath.Dir(pathStr))
-		}
-		if imp.Name != nil {
-			alias = imp.Name.Name
-		}
-		m[alias] = pathStr
-	}
-	return m
 }
 
 func inspectNolintComments(fset *token.FileSet, file *ast.File, relSlash string) []toolutil.Finding {

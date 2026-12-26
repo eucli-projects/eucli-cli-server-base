@@ -2,6 +2,7 @@ package toolutil
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 )
@@ -39,6 +40,22 @@ func (f Finding) String() string {
 		fmt.Fprintf(&b, " | 修复方向: %s", f.FixHint)
 	}
 	return b.String()
+}
+
+// SortFindings sorts diagnostics deterministically by RuleID, File, Line, and Message.
+func SortFindings(findings []Finding) {
+	sort.Slice(findings, func(i, j int) bool {
+		if findings[i].RuleID != findings[j].RuleID {
+			return findings[i].RuleID < findings[j].RuleID
+		}
+		if findings[i].File != findings[j].File {
+			return findings[i].File < findings[j].File
+		}
+		if findings[i].Line != findings[j].Line {
+			return findings[i].Line < findings[j].Line
+		}
+		return findings[i].Message < findings[j].Message
+	})
 }
 
 // TimeoutError reports exact phase, configured threshold, and elapsed duration.

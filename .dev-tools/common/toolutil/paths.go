@@ -113,6 +113,22 @@ func IsVolumeOrFSRoot(p string) bool {
 	return filepath.Dir(clean) == clean
 }
 
+// ResolveExistingDir canonicalizes rawRoot and verifies that it exists and is a directory.
+func ResolveExistingDir(rawRoot string) (string, error) {
+	absRoot, err := CanonicalPath(rawRoot)
+	if err != nil {
+		return "", err
+	}
+	info, err := os.Stat(absRoot)
+	if err != nil {
+		return "", fmt.Errorf("目标根目录不可访问: %w", err)
+	}
+	if !info.IsDir() {
+		return "", fmt.Errorf("目标路径不是目录: %s", absRoot)
+	}
+	return absRoot, nil
+}
+
 // ValidateRepoRoot ensures the target directory looks like a valid repository root
 // in a language-agnostic way (requires README.md and eucli-run.json).
 func ValidateRepoRoot(root string) (string, error) {

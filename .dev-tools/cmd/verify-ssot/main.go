@@ -74,7 +74,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 
-	absRoot, err := resolveRootDir(*root)
+	absRoot, err := toolutil.ResolveExistingDir(*root)
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "[verify-ssot] %v\n", err)
 		return 2
@@ -85,21 +85,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return emitJSONReport(sources, findings, stdout, stderr)
 	}
 	return emitHumanReport(sources, findings, stdout, stderr)
-}
-
-func resolveRootDir(rawRoot string) (string, error) {
-	absRoot, err := toolutil.CanonicalPath(rawRoot)
-	if err != nil {
-		return "", err
-	}
-	info, err := os.Stat(absRoot)
-	if err != nil {
-		return "", fmt.Errorf("目标根目录不可访问: %w", err)
-	}
-	if !info.IsDir() {
-		return "", fmt.Errorf("目标路径不是目录: %s", absRoot)
-	}
-	return absRoot, nil
 }
 
 func emitJSONReport(sources []VersionSource, findings []toolutil.Finding, stdout, stderr io.Writer) int {
