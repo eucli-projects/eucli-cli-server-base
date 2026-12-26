@@ -23,7 +23,7 @@
 
 ## 按仓定制占位入口
 
-以下 6 颗适用于 CLI + 服务端形态的入口默认未实现，通过 `verify-placeholders` 接入 `verify-instances-local`；运行即打印适用条件、补全方向与丢弃说明（均支持 `--json`）。本模板已内置实机双二进制鉴权隔离验收（`atom-test-e2e`）且无前端界面，故不含 `verify-service-auth` 与 `verify-frontend-governance` 占位：
+以下 7 颗适用于 CLI + 服务端形态的入口默认未实现，通过 `verify-placeholders` 接入 `verify-instances-local`；运行即打印适用条件、补全方向与丢弃说明（均支持 `--json`）。本模板已内置实机双二进制鉴权隔离验收（`atom-test-e2e`）且无前端界面，故不含 `verify-service-auth`、`verify-frontend-governance` 与 `verify-visual-tokens` 占位：
 
 | 占位入口 | 对应场景 |
 | --- | --- |
@@ -33,6 +33,7 @@
 | [cmd/verify-subprocess-safety/](cmd/verify-subprocess-safety/README.md) | 子进程限流与进程树安全终止 |
 | [cmd/verify-security-policy/](cmd/verify-security-policy/README.md) | 安全策略判定验证 |
 | [cmd/verify-build-cache/](cmd/verify-build-cache/README.md) | 云端构建缓存配置与同仓互通 |
+| [cmd/verify-path-centralization/](cmd/verify-path-centralization/README.md) | 路径与文件名函数化归口（去硬拼接） |
 
 ## 自测
 

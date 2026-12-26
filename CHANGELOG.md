@@ -2,6 +2,10 @@
 
 本仓库遵循三段式语义化版本规范（`MAJOR.MINOR.PATCH`），每次发版同步打对应 `vX.Y.Z` Git 标签并在本文件记录面向下游的变更摘要。
 
+## [0.3.0] - 2026-12-26
+
+- 对齐上游 `eucli-test-base@0.6.0` 与 `eucli-cli-base@0.3.0`：同步引入可运行去硬编码占位入口 `verify-path-centralization`（路径与文件名函数化归口，注册为 `atom-verify-path-centralization` 并接入 `verify-placeholders`），同步补齐根 `README.md` 与 `.dev-tools/README.md` 一跳索引；本仓为无界面 CLI + 服务端模板，按需裁剪上游 `verify-visual-tokens` 占位。
+
 ## [0.2.0] - 2026-12-26
 
 - 对齐上游 `eucli-test-base@0.5.0` 与 `eucli-cli-base@0.2.0`：同步升级 `.dev-tools/` 元自检 `verify-test-system`（新增 `SIZE-01` 跨语言单文件行数上限 1000/1500、`CI-01` 并发组事件隔离、`CI-02` 禁功能分支 `push`+`pull_request` 双触发、`AP-01` 一刀切硬编码超时反模式、`LINT-09/10/11` 多栈静态检查与 `ISO-02` 跨语言同级隔离）。
