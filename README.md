@@ -40,6 +40,7 @@
 | [静态文档体检 (`verify-doc-check`)](.dev-tools/cmd/verify-doc-check/README.md) | `edm` 严格一跳文档门禁与双项负向反证 | 死链、野文档、一跳深度与依赖锚点 |
 | [静态密钥扫描 (`verify-secret-scan`)](.dev-tools/cmd/verify-secret-scan/README.md) | `gitleaks` 三模式脱敏扫描与陷阱负向反证 | 工作区、暂存区、全历史与官方规则继承 |
 | [静态代码检查 (`verify-static-lint`)](.dev-tools/cmd/verify-static-lint/README.md) | `gofmt`、`go build`、`go vet` 与 `golangci-lint` | 根双二进制模块（含薄 CLI 禁引服务端 `depguard`）与 `.dev-tools` 双模块门禁 |
+| [单一事实源基线 (`verify-ssot`)](.dev-tools/cmd/verify-ssot/README.md) | 通用基线 + 模板提示：自动核对现存根清单版本一致性并输出五类单一事实源按仓核查方向 | 跨清单版本漂移/畸形清单拦截（自动核对 `eucli-templates.json` 与 `version.json`）及 `template_baseline` 定制引导 |
 | [测试体系元自检 (`verify-test-system`)](.dev-tools/cmd/verify-test-system/README.md) | 校验测试治理体系自身全部硬规范（含 `TPL-01`、`CI-01`/`CI-02`、`AP-01` 与 `SIZE-01`） | 隔离、原子、多栈 Lint/密钥/Git/CI 配置、反模式、单文件行数上限、一跳文档、印记与洁净度 |
 | [隔离与进程树自检 (`verify-isolation`)](.dev-tools/cmd/verify-isolation/README.md) | 真实探针黑盒验证五项隔离与进程树不变量 | 并发、锁/端口冲突、优先级、孙进程清零与零污染 |
 | [测试数据端到端验收 (`verify-testdata`)](.dev-tools/cmd/verify-testdata/README.md) | 校验造数确定性指纹、追加保旧与路径守卫 | 全生命周期与源码树零污染 |
