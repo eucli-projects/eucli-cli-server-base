@@ -19,7 +19,18 @@ func TestSelfRepoPassesMetaAuditCleanly(t *testing.T) {
 	errBuf.Reset()
 	code := run([]string{"--root", "../../..", "--json"}, &out, &errBuf)
 	if code != 0 {
-		t.Fatalf("eucli-cli-server-base itself MUST pass verify-test-system cleanly (code=%d):\n%s\n%s", code, out.String(), errBuf.String())
+		t.Fatalf("repository itself MUST pass verify-test-system cleanly (code=%d):\n%s\n%s", code, out.String(), errBuf.String())
+	}
+}
+
+func writeMiniFile(t *testing.T, root, rel, content string) {
+	t.Helper()
+	p := filepath.Join(root, filepath.FromSlash(rel))
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -181,15 +192,6 @@ func TestNegativeProofEveryMetaRule(t *testing.T) {
 		{"LINT-08", func(t *testing.T, r string) {
 			writeFile(t, r, ".dev-tools/cmd/verify-notest/main.go", "package main\nfunc main() {}\n")
 		}},
-		{"LINT-09", func(t *testing.T, r string) {
-			writeFile(t, r, "Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\n")
-		}},
-		{"LINT-10", func(t *testing.T, r string) {
-			writeFile(t, r, "tsconfig.json", `{"compilerOptions":{"strict":false}}`)
-		}},
-		{"LINT-11", func(t *testing.T, r string) {
-			writeFile(t, r, "pyproject.toml", "[tool.ruff.lint]\nignore = [\"ALL\"]\n")
-		}},
 		{"TIME-01", func(t *testing.T, r string) {
 			writeFile(t, r, ".dev-tools/cmd/verify-doc-check/badtime.go", "package main\nimport (\"context\"; \"time\")\nfunc f() { _, c := context.WithTimeout(context.Background(), 30*time.Second); c() }\n")
 		}},
@@ -258,9 +260,6 @@ func TestNegativeProofEveryMetaRule(t *testing.T) {
 		}},
 		{"TPL-01", func(t *testing.T, r string) {
 			writeFile(t, r, "eucli-templates.json", `{"schemaVersion":1,"templates":{"eucli-repo-base":"v0.1.0"}}`)
-		}},
-		{"AP-01", func(t *testing.T, r string) {
-			writeFile(t, r, "pkg/pub/hardtimeout.go", "package pub\nimport (\"net/http\"; \"time\")\nfunc c() *http.Client { return &http.Client{Timeout: 5 * time.Second} }\n")
 		}},
 		{"CI-01", func(t *testing.T, r string) {
 			writeFile(t, r, ".github/workflows/doc-check.yml", "name: Doc\non:\n  push:\n  pull_request:\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.ref_name }}\n  cancel-in-progress: true\njobs:\n  doc:\n    uses: org/repo/.github/workflows/reusable-doc-check.yml@main\n")

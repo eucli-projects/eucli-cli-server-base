@@ -179,6 +179,12 @@ func MergeEnv(base []string, overrides map[string]string, blocklist []string) []
 	return out
 }
 
+// PathFileExists reports whether p exists and is a non-directory file.
+func PathFileExists(p string) bool {
+	info, err := os.Stat(p)
+	return err == nil && !info.IsDir()
+}
+
 // RemoveAllWithRetry deletes path with short retries to tolerate delayed Windows handle release.
 func RemoveAllWithRetry(path string) error {
 	var lastErr error

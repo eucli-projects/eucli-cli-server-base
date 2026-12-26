@@ -88,7 +88,7 @@ func checkDevToolsReadmes(absRoot string) []toolutil.Finding {
 		return nil
 	}
 	var findings []toolutil.Finding
-	if !pathFileExists(filepath.Join(dtDir, "README.md")) {
+	if !toolutil.PathFileExists(filepath.Join(dtDir, "README.md")) {
 		findings = append(findings, toolutil.Finding{
 			RuleID:  "DOC-01",
 			File:    ".dev-tools",
@@ -97,7 +97,7 @@ func checkDevToolsReadmes(absRoot string) []toolutil.Finding {
 		})
 	}
 	commonDir := filepath.Join(dtDir, "common")
-	if sinfo, serr := os.Stat(commonDir); serr == nil && sinfo.IsDir() && !pathFileExists(filepath.Join(commonDir, "README.md")) {
+	if sinfo, serr := os.Stat(commonDir); serr == nil && sinfo.IsDir() && !toolutil.PathFileExists(filepath.Join(commonDir, "README.md")) {
 		findings = append(findings, toolutil.Finding{
 			RuleID:  "DOC-01",
 			File:    ".dev-tools/common",
@@ -121,7 +121,7 @@ func checkToolSubdirReadmes(dtDir, parent string) []toolutil.Finding {
 		if !e.IsDir() {
 			continue
 		}
-		if !pathFileExists(filepath.Join(dtDir, parent, e.Name(), "README.md")) {
+		if !toolutil.PathFileExists(filepath.Join(dtDir, parent, e.Name(), "README.md")) {
 			findings = append(findings, toolutil.Finding{
 				RuleID:  "DOC-01",
 				File:    ".dev-tools/" + parent + "/" + e.Name(),
@@ -133,11 +133,6 @@ func checkToolSubdirReadmes(dtDir, parent string) []toolutil.Finding {
 	return findings
 }
 
-func pathFileExists(p string) bool {
-	info, err := os.Stat(p)
-	return err == nil && !info.IsDir()
-}
-
 func checkMarkdownGraphAndNaming(absRoot string) []toolutil.Finding {
 	var findings []toolutil.Finding
 	allDocs := make(map[string]bool)
@@ -147,7 +142,7 @@ func checkMarkdownGraphAndNaming(absRoot string) []toolutil.Finding {
 			return walkErr
 		}
 		if d.IsDir() {
-			if p != absRoot && isIgnoredWalkDir(d.Name()) {
+			if p != absRoot && toolutil.IsIgnoredWalkDir(d.Name()) {
 				return filepath.SkipDir
 			}
 			return nil
@@ -347,7 +342,7 @@ func checkRepoHygieneWalk(absRoot string) []toolutil.Finding {
 			return walkErr
 		}
 		if d.IsDir() {
-			if p != absRoot && isIgnoredWalkDir(d.Name()) {
+			if p != absRoot && toolutil.IsIgnoredWalkDir(d.Name()) {
 				return filepath.SkipDir
 			}
 			return nil

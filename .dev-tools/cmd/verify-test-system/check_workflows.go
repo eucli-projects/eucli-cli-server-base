@@ -229,7 +229,7 @@ func workflowTriggersEvent(txt, eventName string) bool {
 	inOn := false
 	childIndent := -1
 	for _, line := range strings.Split(txt, "\n") {
-		clean := stripYAMLComment(line)
+		clean := toolutil.StripYAMLComment(line)
 		if clean == "" {
 			continue
 		}
@@ -334,7 +334,7 @@ func parseTopLevelConcurrency(txt string) (groupVal string, cancelInProgress boo
 	concLine := 0
 	groupLine := 0
 	for idx, line := range strings.Split(txt, "\n") {
-		clean := stripYAMLComment(line)
+		clean := toolutil.StripYAMLComment(line)
 		if clean == "" {
 			continue
 		}
@@ -400,7 +400,7 @@ func extractTopOnEventBlock(txt, eventName string) string {
 	evIndent := -1
 	var sb strings.Builder
 	for _, line := range lines {
-		clean := stripYAMLComment(line)
+		clean := toolutil.StripYAMLComment(line)
 		if clean == "" {
 			continue
 		}
