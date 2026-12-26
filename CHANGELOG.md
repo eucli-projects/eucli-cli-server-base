@@ -2,6 +2,12 @@
 
 本仓库遵循三段式语义化版本规范（`MAJOR.MINOR.PATCH`），每次发版同步打对应 `vX.Y.Z` Git 标签并在本文件记录面向下游的变更摘要。
 
+## [0.2.0] - 2026-12-26
+
+- 对齐上游 `eucli-test-base@0.5.0` 与 `eucli-cli-base@0.2.0`：同步升级 `.dev-tools/` 元自检 `verify-test-system`（新增 `SIZE-01` 跨语言单文件行数上限 1000/1500、`CI-01` 并发组事件隔离、`CI-02` 禁功能分支 `push`+`pull_request` 双触发、`AP-01` 一刀切硬编码超时反模式、`LINT-09/10/11` 多栈静态检查与 `ISO-02` 跨语言同级隔离）。
+- 同步升级 `common/toolutil`（`PlaceholderSpec` / `RunPlaceholder`）、`common/localinst`（Unix 进程组 `SIGKILL` 清扫修复与性能基线回归辅助 `BaselineSpec` / `CompareBaseline`）、`common/actionrunner`（`RunShell`）及 `verify-repro-build`（通用命令与归档差异比对模式）。
+- 新增跨语言性能基准验收原子 `verify-benchmark`（`atom-verify-benchmark`）及 6 颗适用于 CLI+服务端形态的可运行定制占位入口（`verify-functional`、`verify-data-migration`、`verify-extension-install`、`verify-subprocess-safety`、`verify-security-policy`、`verify-build-cache`），经 `verify-placeholders` 接入 `verify-instances-local`；同时完整保留本模板内置的实机双二进制服务端鉴权隔离验收（不引入 `verify-service-auth` 占位，亦不引入纯前端 `verify-frontend-governance`）。
+
 ## [0.1.0] - 2026-12-25
 
 - 初始化纯标准库 Go 常驻服务端 + 薄 CLI 双二进制参考模板（`cmd/eucli-serviced` 与 `cmd/eucli-service`），单向承接 `eucli-repo-base@0.1.0`、`eucli-test-base@0.1.0` 与 `eucli-cli-base@0.1.0`。

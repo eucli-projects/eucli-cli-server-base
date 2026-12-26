@@ -24,7 +24,7 @@ func TestCheckTemplateManifestValidCases(t *testing.T) {
   "schemaVersion": 1,
   "templates": {
     "eucli-repo-base": "0.1.0",
-    "eucli-cli-server-base": "0.2.3"
+    "eucli-test-base": "0.2.3"
   }
 }`)
 		// Downstream product version is independent of upstream template versions.
@@ -60,7 +60,7 @@ func TestCheckTemplateManifestValidCases(t *testing.T) {
   },
   "templates": {
     "eucli-repo-base": "0.1.0",
-    "eucli-cli-server-base": "0.1.0"
+    "eucli-test-base": "0.1.0"
   }
 }`)
 		write(t, root, "version.json", `{"version":"1.2.0"}`)

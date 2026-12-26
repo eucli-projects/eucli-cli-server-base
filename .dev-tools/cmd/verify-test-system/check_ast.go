@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -34,8 +35,10 @@ func checkASTAndIsolation(absRoot string) []toolutil.Finding {
 	var findings []toolutil.Finding
 	hostMods := discoverHostGoModules(absRoot)
 	devMod := readGoModuleName(filepath.Join(absRoot, ".dev-tools", "go.mod"))
+	zoneSiblings := discoverTopLevelZoneSiblings(absRoot)
 
 	findings = append(findings, checkVerifyAtomsStandalone(absRoot)...)
+	findings = append(findings, checkTopLevelScriptSiblingImports(absRoot, zoneSiblings)...)
 
 	_ = filepath.WalkDir(absRoot, func(path string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
@@ -55,14 +58,14 @@ func checkASTAndIsolation(absRoot string) []toolutil.Finding {
 			return rerr
 		}
 		relSlash := filepath.ToSlash(rel)
-		findings = append(findings, inspectGoFile(path, relSlash, hostMods, devMod)...)
+		findings = append(findings, inspectGoFile(path, relSlash, hostMods, devMod, zoneSiblings)...)
 		return nil
 	})
 	return findings
 }
 
-func discoverHostGoModules(absRoot string) []string {
-	var mods []string
+func discoverHostGoModules(absRoot string) []goModuleInfo {
+	var mods []goModuleInfo
 	seen := make(map[string]bool)
 	_ = filepath.WalkDir(absRoot, func(p string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
@@ -77,11 +80,27 @@ func discoverHostGoModules(absRoot string) []string {
 		if d.Name() != "go.mod" {
 			return nil
 		}
-		if name := readGoModuleName(p); name != "" && !seen[name] {
-			seen[name] = true
-			mods = append(mods, name)
+		name := readGoModuleName(p)
+		if name == "" || seen[name] {
+			return nil
 		}
+		seen[name] = true
+		relDir, err := filepath.Rel(absRoot, filepath.Dir(p))
+		if err != nil {
+			relDir = ""
+		}
+		relDir = filepath.ToSlash(relDir)
+		if relDir == "." {
+			relDir = ""
+		}
+		mods = append(mods, goModuleInfo{name: name, relDir: relDir})
 		return nil
+	})
+	sort.Slice(mods, func(i, j int) bool {
+		if len(mods[i].name) != len(mods[j].name) {
+			return len(mods[i].name) > len(mods[j].name)
+		}
+		return mods[i].name < mods[j].name
 	})
 	return mods
 }
@@ -149,7 +168,7 @@ func hasMainFunc(dir string) bool {
 	return false
 }
 
-func inspectGoFile(absPath, relSlash string, hostMods []string, devMod string) []toolutil.Finding {
+func inspectGoFile(absPath, relSlash string, hostMods []goModuleInfo, devMod string, zoneSiblings map[string]map[string]bool) []toolutil.Finding {
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, absPath, nil, parser.ParseComments)
 	if err != nil {
@@ -160,7 +179,7 @@ func inspectGoFile(absPath, relSlash string, hostMods []string, devMod string) [
 	inDevTools := strings.HasPrefix(relSlash, ".dev-tools/")
 	var findings []toolutil.Finding
 
-	findings = append(findings, inspectImports(fset, file, relSlash, inDevTools, hostMods, devMod)...)
+	findings = append(findings, inspectImports(fset, file, relSlash, inDevTools, hostMods, devMod, zoneSiblings)...)
 	findings = append(findings, inspectNolintComments(fset, file, relSlash)...)
 	if !isTest {
 		findings = append(findings, inspectCalls(fset, file, relSlash, inDevTools)...)
@@ -168,7 +187,7 @@ func inspectGoFile(absPath, relSlash string, hostMods []string, devMod string) [
 	return findings
 }
 
-func inspectImports(fset *token.FileSet, file *ast.File, relSlash string, inDevTools bool, hostMods []string, devMod string) []toolutil.Finding {
+func inspectImports(fset *token.FileSet, file *ast.File, relSlash string, inDevTools bool, hostMods []goModuleInfo, devMod string, zoneSiblings map[string]map[string]bool) []toolutil.Finding {
 	var findings []toolutil.Finding
 	toolZone, toolName := devToolsZoneAndName(relSlash)
 	inFrozen := strings.Contains(relSlash, "/frozen/")
@@ -179,31 +198,33 @@ func inspectImports(fset *token.FileSet, file *ast.File, relSlash string, inDevT
 			continue
 		}
 		line := fset.Position(imp.Pos()).Line
-		if !inDevTools && (strings.Contains(impPath, "/.dev-tools") || (devMod != "" && (impPath == devMod || strings.HasPrefix(impPath, devMod+"/")))) {
-			findings = append(findings, toolutil.Finding{
-				RuleID:  "ISO-01",
-				File:    relSlash,
-				Line:    line,
-				Message: "产品源码禁止导入 .dev-tools 开发治理包: " + impPath,
-				FixHint: "仅允许产品代码依赖自身包或公开契约包，彻底移除对 .dev-tools/ 的依赖",
-			})
+		if !inDevTools {
+			if strings.Contains(impPath, "/.dev-tools") || (devMod != "" && (impPath == devMod || strings.HasPrefix(impPath, devMod+"/"))) {
+				findings = append(findings, toolutil.Finding{
+					RuleID:  "ISO-01",
+					File:    relSlash,
+					Line:    line,
+					Message: "产品源码禁止导入 .dev-tools 开发治理包: " + impPath,
+					FixHint: "仅允许产品代码依赖自身包或公开契约包，彻底移除对 .dev-tools/ 的依赖",
+				})
+			}
+			findings = append(findings, checkTopLevelGoSiblingImport(relSlash, line, impPath, hostMods, zoneSiblings)...)
+			continue
 		}
-		if inDevTools {
-			findings = append(findings, checkDevToolsImport(relSlash, line, toolZone, toolName, inFrozen, impPath, hostMods, devMod)...)
-		}
+		findings = append(findings, checkDevToolsImport(relSlash, line, toolZone, toolName, inFrozen, impPath, hostMods, devMod)...)
 	}
 	return findings
 }
 
-func checkDevToolsImport(relSlash string, line int, toolZone, toolName string, inFrozen bool, impPath string, hostMods []string, devMod string) []toolutil.Finding {
+func checkDevToolsImport(relSlash string, line int, toolZone, toolName string, inFrozen bool, impPath string, hostMods []goModuleInfo, devMod string) []toolutil.Finding {
 	var findings []toolutil.Finding
 
 	// ISO-03 & DATA-08 across all host Go modules (including nested multi-module repos).
 	for _, hostMod := range hostMods {
-		if !matchesModule(impPath, hostMod) {
+		if !matchesModule(impPath, hostMod.name) {
 			continue
 		}
-		if impPath == hostMod+"/internal" || strings.HasPrefix(impPath, hostMod+"/internal/") || strings.Contains(impPath, "/internal/") || strings.HasSuffix(impPath, "/internal") {
+		if impPath == hostMod.name+"/internal" || strings.HasPrefix(impPath, hostMod.name+"/internal/") || strings.Contains(impPath, "/internal/") || strings.HasSuffix(impPath, "/internal") {
 			findings = append(findings, toolutil.Finding{
 				RuleID:  "ISO-03",
 				File:    relSlash,
@@ -231,7 +252,7 @@ func checkDevToolsImport(relSlash string, line int, toolZone, toolName string, i
 }
 
 func checkSiblingDevToolsImport(relSlash string, line int, toolZone, toolName, relImp, fullImp string) []toolutil.Finding {
-	if strings.HasPrefix(relImp, "common/") || relImp == "common" {
+	if isSharedSibling(strings.Split(relImp, "/")[0]) {
 		return nil
 	}
 	var targetZone, targetTool string
@@ -254,16 +275,13 @@ func checkSiblingDevToolsImport(relSlash string, line int, toolZone, toolName, r
 			FixHint: "上层薄封装只能经外部命令调用独立原子，不可直引原子 Go 包",
 		}}
 	}
-	if targetTool != "" && (targetZone != toolZone || targetTool != toolName) {
-		return []toolutil.Finding{{
-			RuleID:  "ISO-02",
-			File:    relSlash,
-			Line:    line,
-			Message: "同级工具目录禁止互相导入 (" + toolName + " -> " + fullImp + ")",
-			FixHint: "公共代码请抽离到 .dev-tools/common/，仅允许导入自身目录或 .dev-tools/common/",
-		}}
-	}
-	return nil
+	return checkCrossSiblingTarget(
+		relSlash, line,
+		toolZone, toolName,
+		targetZone, targetTool,
+		fullImp,
+		"公共代码请抽离到 .dev-tools/common/，仅允许导入自身目录或 .dev-tools/common/",
+	)
 }
 
 func matchesModule(impPath, mod string) bool {

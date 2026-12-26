@@ -13,8 +13,8 @@
 
 所有本地与云端门禁统一收口在 `eucli-run.json`：
 
-- **快速本地闭环（`verify-fast`）**：双模块 `golangci-lint`（含薄 CLI 禁引 `internal/server` 的 `depguard` 墙）、`gitleaks` 三模式脱敏扫描、`edm` 一跳严格文档门禁、`verify-test-system` 全套元自检（含 `TPL-01`），以及单元、CLI 契约、属性/模糊与 `.dev-tools` 测试。
-- **全量离线验收（`verify-all-local`）**：在快速闭环之上追加双二进制实机鉴权与双通道隔离 E2E、多实例隔离与孙进程回收、测试数据生命周期及双二进制（服务端 + 薄 CLI）逐字节可复现构建校验。
+- **快速本地闭环（`verify-fast`）**：双模块 `golangci-lint`（含薄 CLI 禁引 `internal/server` 的 `depguard` 墙）、`gitleaks` 三模式脱敏扫描、`edm` 一跳严格文档门禁、`verify-test-system` 全套元自检（含 `TPL-01`、`CI-01`/`CI-02`、`AP-01` 与 `SIZE-01`），以及单元、CLI 契约、属性/模糊与 `.dev-tools` 测试。
+- **全量离线验收（`verify-all-local`）**：在快速闭环之上追加双二进制实机鉴权与双通道隔离 E2E、多实例隔离与孙进程回收、测试数据生命周期、双二进制（服务端 + 薄 CLI）逐字节可复现构建校验、性能基准（`atom-verify-benchmark`）及按仓定制占位提示（`verify-placeholders`）。
 - **默认云端路由（`verify-all`）**：经 `ci-route` 接管或触发双平台 GitHub Actions CI（Linux 含 `-race` 竞态检测与三平台双二进制交叉编译探针）。
 
 ## 三、手动云端发布
