@@ -44,7 +44,7 @@ func seedValidMiniRepo(t *testing.T) string {
 	write(".dev-tools/go.mod", "module sampleapp-devtools\n\ngo 1.24\n")
 	write(".dev-tools/.golangci.yml", validGolangciYAML())
 	write("eucli-run.json", `{"actions":{"verify-static":"a","verify-unit":"b","verify-fast":"c","verify-all":"ci-route","verify-all-local":"d"}}`)
-	write("eucli-templates.json", `{"schemaVersion":1,"templates":{"eucli-repo-base":"0.1.0","eucli-cli-server-base":"0.1.0"}}`)
+	write("eucli-templates.json", `{"schemaVersion":1,"templates":{"eucli-repo-base":"0.1.0","eucli-test-base":"0.1.0"}}`)
 	write(".github/workflows/doc-check.yml", "name: Doc\non:\n  push:\njobs:\n  doc:\n    uses: org/repo/.github/workflows/reusable-doc-check.yml@main\n")
 	write(".github/workflows/ci.yml", "name: CI\non:\n  push:\n    paths-ignore:\n      - '**/*.md'\njobs:\n  t:\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 0\n")
 	write("README.md", "# Sample\n- [Docs](docs/README.md)\n- [Dev](.dev-tools/README.md)\n- [Common](.dev-tools/common/README.md)\n- [Run](.dev-tools/cmd/run-actions/README.md)\n- [DocCheck](.dev-tools/cmd/verify-doc-check/README.md)\n- [Sec](.dev-tools/cmd/verify-secret-scan/README.md)\n")
@@ -181,6 +181,15 @@ func TestNegativeProofEveryMetaRule(t *testing.T) {
 		{"LINT-08", func(t *testing.T, r string) {
 			writeFile(t, r, ".dev-tools/cmd/verify-notest/main.go", "package main\nfunc main() {}\n")
 		}},
+		{"LINT-09", func(t *testing.T, r string) {
+			writeFile(t, r, "Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\n")
+		}},
+		{"LINT-10", func(t *testing.T, r string) {
+			writeFile(t, r, "tsconfig.json", `{"compilerOptions":{"strict":false}}`)
+		}},
+		{"LINT-11", func(t *testing.T, r string) {
+			writeFile(t, r, "pyproject.toml", "[tool.ruff.lint]\nignore = [\"ALL\"]\n")
+		}},
 		{"TIME-01", func(t *testing.T, r string) {
 			writeFile(t, r, ".dev-tools/cmd/verify-doc-check/badtime.go", "package main\nimport (\"context\"; \"time\")\nfunc f() { _, c := context.WithTimeout(context.Background(), 30*time.Second); c() }\n")
 		}},
@@ -249,6 +258,12 @@ func TestNegativeProofEveryMetaRule(t *testing.T) {
 		}},
 		{"TPL-01", func(t *testing.T, r string) {
 			writeFile(t, r, "eucli-templates.json", `{"schemaVersion":1,"templates":{"eucli-repo-base":"v0.1.0"}}`)
+		}},
+		{"AP-01", func(t *testing.T, r string) {
+			writeFile(t, r, "pkg/pub/hardtimeout.go", "package pub\nimport (\"net/http\"; \"time\")\nfunc c() *http.Client { return &http.Client{Timeout: 5 * time.Second} }\n")
+		}},
+		{"CI-01", func(t *testing.T, r string) {
+			writeFile(t, r, ".github/workflows/doc-check.yml", "name: Doc\non:\n  push:\n  pull_request:\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.ref_name }}\n  cancel-in-progress: true\njobs:\n  doc:\n    uses: org/repo/.github/workflows/reusable-doc-check.yml@main\n")
 		}},
 	}
 

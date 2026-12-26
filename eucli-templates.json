@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "self": {
     "name": "eucli-cli-server-base",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "templates": {
     "eucli-repo-base": "0.1.0",
-    "eucli-test-base": "0.1.0",
-    "eucli-cli-base": "0.1.0"
+    "eucli-test-base": "0.5.0",
+    "eucli-cli-base": "0.2.0"
   }
 }

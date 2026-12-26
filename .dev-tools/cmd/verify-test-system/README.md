@@ -6,9 +6,10 @@
 
 ## 覆盖维度
 
-- 导入与物理隔离（产品禁引工具、同级工具禁互引、工具禁引宿主内部包、编排器禁直引原子包）；
+- 导入与物理隔离（产品禁引工具、`.dev-tools/` 与仓根 `tools/`/`plugins/` 同级子目录禁互引、工具禁引宿主内部包、编排器禁直引原子包）；
 - 原子独立性、自测存在性、密钥脱敏、`edm` 三级定位与 `eucli-run.json` 分层路由；
-- `.golangci.yml` v2、`.gitleaks.toml`、`.gitattributes`、`eucli-templates.json` 模板版本印记与 `.github/workflows/*.yml` 合规性；
+- `.golangci.yml` v2、按需激活的多栈 Lint 配置（Rust `Cargo.toml` / TS `tsconfig.json` + ESLint / Python `pyproject.toml`）、`.gitleaks.toml`、`.gitattributes`、`eucli-templates.json` 模板版本印记与 `.github/workflows/*.yml` 合规性（含 `CI-01` 并发组区分 `github.event_name`、`CI-02` 禁止功能分支 `push` 与 `pull_request` 双触发）；
+- 静态反模式门禁 `AP-01`（拦截 Go `http.Client.Timeout` / `context.WithTimeout` 与 TS/JS `AbortSignal.timeout` 一刀切硬编码超时字面量）与跨语言单文件行数上限门禁 `SIZE-01`（生产代码 `<= 1000` 行、测试代码 `<= 1500` 行，自动跳过生成文件、非代码资产与构建缓存目录）；
 - 文档一跳直达与命名隔离、零 AI 污染文件、零硬编码宿主机路径、零已提交数据库夹具与造数确定性约束。
 
 ## 调用方式

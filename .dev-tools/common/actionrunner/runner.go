@@ -189,17 +189,39 @@ func pushStack(stack []string, name string) (string, error) {
 	return strings.Join(next, ","), nil
 }
 
-func executeShellAction(ctx context.Context, workDir, command, nextStack string, stdout, stderr io.Writer) int {
-	exe, args, rawWinCmdLine := shellExecSpec(command)
-	env := toolutil.MergeEnv(os.Environ(), map[string]string{StackEnvVar: nextStack}, nil)
+// ShellOptions configures a single cross-platform shell command execution.
+type ShellOptions struct {
+	WorkDir string
+	Command string
+	Env     []string
+	Stdout  io.Writer
+	Stderr  io.Writer
+}
 
+// RunShell executes a shell command cross-platform with process-tree cancellation
+// and returns the process exit code (0 on success).
+func RunShell(ctx context.Context, opts ShellOptions) int {
+	stdout := opts.Stdout
+	if stdout == nil {
+		stdout = os.Stdout
+	}
+	stderr := opts.Stderr
+	if stderr == nil {
+		stderr = os.Stderr
+	}
+	env := opts.Env
+	if len(env) == 0 {
+		env = os.Environ()
+	}
+
+	exe, args, rawWinCmdLine := shellExecSpec(opts.Command)
 	if rawWinCmdLine != "" {
-		return executeWindowsRawAction(ctx, workDir, exe, rawWinCmdLine, env, stdout, stderr)
+		return executeWindowsRawAction(ctx, opts.WorkDir, exe, rawWinCmdLine, env, stdout, stderr)
 	}
 	mp, err := localinst.StartManagedProcess(ctx, localinst.ManagedProcessOptions{
 		Command: exe,
 		Args:    args,
-		WorkDir: workDir,
+		WorkDir: opts.WorkDir,
 		Env:     env,
 		Stdout:  stdout,
 		Stderr:  stderr,
@@ -218,4 +240,15 @@ func executeShellAction(ctx context.Context, workDir, command, nextStack string,
 	}
 	_, _ = fmt.Fprintf(stderr, "[run-actions] 动作执行中断: %v\n", err)
 	return 1
+}
+
+func executeShellAction(ctx context.Context, workDir, command, nextStack string, stdout, stderr io.Writer) int {
+	env := toolutil.MergeEnv(os.Environ(), map[string]string{StackEnvVar: nextStack}, nil)
+	return RunShell(ctx, ShellOptions{
+		WorkDir: workDir,
+		Command: command,
+		Env:     env,
+		Stdout:  stdout,
+		Stderr:  stderr,
+	})
 }

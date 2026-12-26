@@ -22,7 +22,7 @@ func attachPlatformProcess(_ *platformHandle, _ *exec.Cmd) error {
 }
 
 func terminatePlatformTree(_ *platformHandle, cmd *exec.Cmd, done <-chan struct{}, grace time.Duration) error {
-	if cmd == nil || cmd.Process == nil {
+	if cmd == nil || cmd.Process == nil || cmd.Process.Pid <= 0 {
 		return nil
 	}
 	pid := cmd.Process.Pid
@@ -32,6 +32,8 @@ func terminatePlatformTree(_ *platformHandle, cmd *exec.Cmd, done <-chan struct{
 		defer timer.Stop()
 		select {
 		case <-done:
+			// Also sweep any lingering descendant in the process group if root exited quickly.
+			_ = syscall.Kill(-pid, syscall.SIGKILL)
 			return nil
 		case <-timer.C:
 		}
