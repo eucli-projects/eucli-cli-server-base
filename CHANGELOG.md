@@ -2,6 +2,10 @@
 
 本仓库遵循三段式语义化版本规范（`MAJOR.MINOR.PATCH`），每次发版同步打对应 `vX.Y.Z` Git 标签并在本文件记录面向下游的变更摘要。
 
+## [0.5.1] - 2026-12-31
+
+- 优化 `.github/workflows/ci.yml` 与 `.github/workflows/release.yml` 的 `actions/setup-go` 配置：由精确读取 `go-version-file: go.mod` 改为向上兼容范围 `go-version: '^1.24.0'`，在云端构建机直接命中预装 Go 工具链，省去每次现场下载解压耗时。
+
 ## [0.5.0] - 2026-12-26
 
 - 对齐上游 `eucli-test-base@0.8.0` 与 `eucli-cli-base@0.5.0`：将原先内嵌在 `verify-test-system` 中的技术栈有界静态检查拆离为两颗平级「通用基线 + 高信息量模板提示」原子——`verify-lint-baseline`（`atom-verify-lint-baseline`，递归扫描全仓 Rust/TS/Python 严格 Lint 基线）与 `verify-timeout-baseline`（`atom-verify-timeout-baseline`，无 `tsconfig.json` 前置地全仓扫描非测试 Go 与 JS/TS 一刀切硬编码超时字面量），统一接入 `verify-static`。
