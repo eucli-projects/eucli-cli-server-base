@@ -52,7 +52,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          go-version: '^1.24.0'
 
       - name: Check formatting & tests
         shell: bash
@@ -117,7 +117,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          go-version: '^1.24.0'
 
       - name: Build deterministic daemon binary (${{ matrix.platform }})
         shell: bash
