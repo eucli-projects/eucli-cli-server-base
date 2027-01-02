@@ -8,6 +8,7 @@ useDefault = true
 description = "Exclude generated build outputs, portable runtime data dirs, and dependency caches; never allowlist test directories."
 paths = [
   '''(?:^|[\\/])\.tmp[\\/]''',
+  '''(?:^|[\\/])\.ci-logs[\\/]''',
   '''(?:^|[\\/])dist[\\/]''',
   '''(?:^|[\\/])eucli-service-data[\\/]''',
   '''(?:^|[\\/])eucli-serviced-data[\\/]''',

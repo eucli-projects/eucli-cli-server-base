@@ -20,6 +20,7 @@ Desktop.ini
 # 通用临时运行与构建目录
 .tmp/
 tmp/
+.ci-logs/
 dist/
 build/
 coverage/
